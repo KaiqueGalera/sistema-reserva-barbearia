@@ -7,6 +7,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
 import static br.ifsp.demo.ui.UsuarioUiHelper.contaComHorarios;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -61,13 +64,16 @@ public class MinhaAgendaUiTest extends UiTestBase {
     @DisplayName("Deve mostrar a placa do próximo horário com os dados do agendamento")
     void deveMostrarPlacaDoProximoHorario() {
 
-        final UsuarioUiHelper.Credenciais credenciais = contaComHorarios(2);
+        final UsuarioUiHelper.Credenciais credenciais = UsuarioUiHelper.criarContaPelaApi();
+        final Response agendamento = ApiUiHelper.agendarCorte(ApiUiHelper.autenticar(credenciais), 2);
+        final String horaAgendada = LocalDateTime.parse(agendamento.jsonPath().getString("inicio"))
+                .format(DateTimeFormatter.ofPattern("HH:mm"));
 
         final MinhaAgendaPage agenda = UsuarioUiHelper.entrarPelaUi(driver, credenciais);
 
         assertThat(agenda.temProximoHorario()).isTrue();
         assertThat(agenda.diaDoProximo()).contains("Seu próximo horário é");
-        assertThat(agenda.horaDoProximo()).contains("10");
+        assertThat(agenda.horaDoProximo()).isEqualTo(horaAgendada);
         assertThat(agenda.detalheDoProximo()).contains("Corte");
         assertThat(agenda.statusDoProximo()).isEqualTo("Falta confirmar presença");
     }
