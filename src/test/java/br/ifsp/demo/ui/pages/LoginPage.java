@@ -4,6 +4,7 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 
+//Page object criado anteriormente mas que se tornou desnecessário com os ajustes
 public class LoginPage extends PaginaBase {
     private final By emailInput = By.cssSelector("input[autocomplete='email']");
     private final By senhaInput = By.cssSelector("input[autocomplete='current-password']");
