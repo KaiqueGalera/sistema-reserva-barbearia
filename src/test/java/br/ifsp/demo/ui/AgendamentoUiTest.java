@@ -14,13 +14,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @Tag("UiTest")
 public class AgendamentoUiTest extends UiTestBase {
-
-        LoginPage loginPage = new LoginPage(driver);
-
-        loginPage
-                .preencherEmail("usuario.teste@gmail.com")
-                .preencherSenha("cdd123fjk")
-                .entrar();
+    @Override
+    protected void setInitialPage() {
+        final MinhaAgendaPage agenda = UsuarioUiHelper.entrarPelaUi(driver, UsuarioUiHelper.criarContaPelaApi());
+        agenda.clicarMarcarHorarioNoMenu();
+        agenda.aguardarCaminho("/novo");
     }
 
     @ParameterizedTest
