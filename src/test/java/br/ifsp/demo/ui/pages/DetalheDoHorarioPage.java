@@ -4,9 +4,10 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 
+import java.time.LocalDate;
+
 public class DetalheDoHorarioPage extends PaginaBase {
     private final By mensagemAviso = By.cssSelector("p.aviso[role='status']");
-    private final By mensagemErro = By.cssSelector("p.erro[role='alert']");
     private final By status = By.cssSelector("span.linha__status");
 
     private final By btnAbrirReagendamento = By.xpath("//button[text()='Escolher outro horário']");
@@ -17,53 +18,51 @@ public class DetalheDoHorarioPage extends PaginaBase {
     private final By btnManterHorario = By.xpath("//button[text()='Manter horário']");
 
     private final By voltar = By.cssSelector("a.voltar");
+    private final By cabecalhoCarregado = By.cssSelector("header.detalhe__cabeca");
 
     public DetalheDoHorarioPage(WebDriver driver) {
         super(driver);
+    }
+
+    public DetalheDoHorarioPage abrirPag(String agendamentoId) {
+        abrir("/horarios/" + agendamentoId);
+        visivel(cabecalhoCarregado);
+        return this;
     }
 
     public String obterMensagemAviso() {
         return wait.until(ExpectedConditions.visibilityOfElementLocated(mensagemAviso)).getText();
     }
 
-    public String obterMensagemErro() {
-        return wait.until(ExpectedConditions.visibilityOfElementLocated(mensagemErro)).getText();
-    }
-
     public String obterStatus() {
         return wait.until(ExpectedConditions.visibilityOfElementLocated(status)).getText();
     }
 
-    public DetalheDoHorarioPage avaliar(int nota) {
+    public void avaliar(int nota) {
         By btnNota = By.cssSelector("button[aria-label='Dar nota " + nota + "']");
 
         wait.until(ExpectedConditions.elementToBeClickable(btnNota)).click();
 
-        return this;
     }
 
-    public DetalheDoHorarioPage reagendarHorario() {
+    public void reagendarHorarioPara(LocalDate dia) {
         wait.until(ExpectedConditions.elementToBeClickable(btnAbrirReagendamento)).click();
 
-        By primeiroHorarioDisponivel = By.cssSelector(".seletor__horarios button:not([disabled])");
-
-        wait.until(ExpectedConditions.elementToBeClickable(primeiroHorarioDisponivel)).click();
+        selecionarDiaNoSeletor(dia);
+        selecionarPrimeiroHorarioLivreNoSeletor();
         wait.until(ExpectedConditions.elementToBeClickable(btnConfirmarReagendamento)).click();
 
-        return this;
     }
 
-    public DetalheDoHorarioPage cancelarHorario() {
+    public void cancelarHorario() {
         wait.until(ExpectedConditions.elementToBeClickable(btnAbrirCancelamento)).click();
         wait.until(ExpectedConditions.elementToBeClickable(btnConfirmarCancelamento)).click();
 
-        return this;
     }
 
-    public DetalheDoHorarioPage confirmarPresenca() {
+    public void confirmarPresenca() {
         wait.until(ExpectedConditions.elementToBeClickable(btnConfirmarPresenca)).click();
 
-        return this;
     }
 
     public MinhaAgendaPage voltarParaAgenda() {
@@ -72,11 +71,19 @@ public class DetalheDoHorarioPage extends PaginaBase {
         return new MinhaAgendaPage(driver);
     }
 
-    public DetalheDoHorarioPage manterHorario() {
+    public boolean cancelamentoFechado() {
+        visivel(btnAbrirCancelamento);
+        return driver.findElements(btnConfirmarCancelamento).isEmpty();
+    }
+
+    public boolean temMensagemAviso() {
+        return !driver.findElements(mensagemAviso).isEmpty();
+    }
+
+    public void manterHorario() {
         wait.until(ExpectedConditions.elementToBeClickable(btnAbrirCancelamento)).click();
         wait.until(ExpectedConditions.elementToBeClickable(btnManterHorario))
                 .click();
 
-        return this;
     }
 }
