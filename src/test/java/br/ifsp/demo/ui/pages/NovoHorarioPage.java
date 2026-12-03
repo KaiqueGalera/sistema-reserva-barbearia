@@ -132,7 +132,7 @@ public class NovoHorarioPage extends PaginaBase {
         return wait.until(ExpectedConditions.visibilityOfElementLocated(resumo)).getText();
     }
 
-    public String obterResumoQuandoFor(String esperado) {
+    public String aguardarResumo(String esperado) {
         try {
             wait.until(ExpectedConditions.textToBe(resumo, esperado));
         } catch (TimeoutException ignored) {}
