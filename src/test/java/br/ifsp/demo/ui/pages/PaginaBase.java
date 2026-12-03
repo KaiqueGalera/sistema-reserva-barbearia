@@ -8,12 +8,16 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.net.URI;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.util.Objects;
 
 import static br.ifsp.demo.ui.ConfiguracaoUi.URL_FRONT;
 import static org.openqa.selenium.support.ui.ExpectedConditions.*;
 
 
 public abstract class PaginaBase {
+    private static final By HORARIOS_CARREGADOS = By.cssSelector(".seletor__horarios[aria-busy='false']");
+    private static final By PRIMEIRO_HORARIO_LIVRE = By.cssSelector(".seletor__horarios button:not([disabled])");
 
     protected final WebDriver driver;
     protected final WebDriverWait wait;
@@ -44,11 +48,24 @@ public abstract class PaginaBase {
         wait.until(elementToBeClickable(localizador)).click();
     }
 
+    protected void selecionarDiaNoSeletor(LocalDate dia) {
+        final By radio = By.cssSelector("[data-testid='dia-" + dia + "'] input[type='radio']");
+        final By opcao = By.cssSelector("label[data-testid='dia-" + dia + "']");
 
-    public String caminhoAtual() {
-        return URI.create(driver.getCurrentUrl()).getPath();
+        if (!wait.until(presenceOfElementLocated(radio)).isSelected()) {
+            clicar(opcao);
+        }
+        visivel(HORARIOS_CARREGADOS);
     }
 
+    protected void selecionarPrimeiroHorarioLivreNoSeletor() {
+        visivel(HORARIOS_CARREGADOS);
+        clicar(PRIMEIRO_HORARIO_LIVRE);
+    }
+
+    public String caminhoAtual() {
+        return URI.create(Objects.requireNonNull(driver.getCurrentUrl())).getPath();
+    }
 
     public void aguardarCaminho(String caminho) {
         wait.until(urlToBe(URL_FRONT + caminho));
@@ -58,9 +75,9 @@ public abstract class PaginaBase {
         wait.until(urlContains(URL_FRONT + prefixo));
     }
 
-    protected void garantirCaminho(String esperado) {
+    protected void garantirCaminho() {
         try {
-            aguardarCaminho(esperado);
+            aguardarCaminho("/");
         } catch (TimeoutException e) {
             throw new IllegalStateException("Página errada: " + driver.getCurrentUrl());
         }
