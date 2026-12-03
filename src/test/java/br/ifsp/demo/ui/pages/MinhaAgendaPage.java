@@ -30,7 +30,7 @@ public class MinhaAgendaPage extends PaginaBase {
 
     public MinhaAgendaPage(WebDriver driver) {
         super(driver);
-        garantirCaminho("/");
+        garantirCaminho();
         visivel(CONTEUDO_CARREGADO);
     }
 
@@ -89,10 +89,6 @@ public class MinhaAgendaPage extends PaginaBase {
         clicar(PLACA);
     }
 
-    public void abrirLinhaDepoisDesse(int indice) {
-        driver.findElements(LINHAS_DEPOIS_DESSE).get(indice).click();
-    }
-
     public void clicarMarcarHorarioDaAgendaVazia() {
         clicar(BOTAO_MARCAR_HORARIO);
     }
@@ -101,9 +97,9 @@ public class MinhaAgendaPage extends PaginaBase {
         clicar(MENU_MARCAR_HORARIO);
     }
 
-    public EntradaPage sair() {
+    public void sair() {
         clicar(BOTAO_SAIR);
-        return new EntradaPage(driver);
+        new EntradaPage(driver);
     }
 
 }
