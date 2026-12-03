@@ -2,6 +2,7 @@ package br.ifsp.demo.ui.pages;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -85,33 +86,12 @@ public class NovoHorarioPage extends PaginaBase {
     }
 
     public NovoHorarioPage selecionarDiaDisponivel() {
-        LocalDate amanha = LocalDate.now().plusDays(1);
-        String diaSelecionado = "dia-" + amanha.getYear() + "-" + amanha.getMonthValue() + "-" + amanha.getDayOfMonth();
-
-        By radio = By.cssSelector("[data-testid='" + diaSelecionado + "'] input[type='radio']");
-
-        By opcaoDia = By.cssSelector("label[data-testid='" + diaSelecionado + "']");
-
-        WebElement elementoRadio = wait.until(
-                ExpectedConditions.presenceOfElementLocated(radio)
-        );
-
-        if (!elementoRadio.isSelected()) {
-            wait.until(ExpectedConditions.elementToBeClickable(opcaoDia))
-                    .click();
-        }
-
+        selecionarDiaNoSeletor(LocalDate.now().plusDays(1));
         return this;
     }
 
     public NovoHorarioPage selecionarHorarioDisponivel() {
-        By primeiroHorarioDisponivel = By.cssSelector(
-                ".seletor__horarios button:not([disabled])"
-        );
-
-        wait.until(ExpectedConditions.elementToBeClickable(primeiroHorarioDisponivel))
-                .click();
-
+        selecionarPrimeiroHorarioLivreNoSeletor();
         return this;
     }
 
@@ -139,10 +119,9 @@ public class NovoHorarioPage extends PaginaBase {
         return new DetalheDoHorarioPage(driver);
     }
 
-    public NovoHorarioPage submeterAgendamentoComErro() {
+    public void submeterAgendamentoComErro() {
         wait.until(ExpectedConditions.elementToBeClickable(botaoEnviar)).click();
 
-        return this;
     }
 
     public String obterMensagemErro() {
@@ -151,6 +130,13 @@ public class NovoHorarioPage extends PaginaBase {
 
     public String obterResumo() {
         return wait.until(ExpectedConditions.visibilityOfElementLocated(resumo)).getText();
+    }
+
+    public String obterResumoQuandoFor(String esperado) {
+        try {
+            wait.until(ExpectedConditions.textToBe(resumo, esperado));
+        } catch (TimeoutException ignored) {}
+        return obterResumo();
     }
 
     public String obterTitulo() {
