@@ -1,42 +1,19 @@
 package br.ifsp.demo.ui;
 
 import br.ifsp.demo.ui.pages.DetalheDoHorarioPage;
-import br.ifsp.demo.ui.pages.LoginPage;
+import br.ifsp.demo.ui.pages.MinhaAgendaPage;
 import br.ifsp.demo.ui.pages.NovoHorarioPage;
-import com.github.javafaker.Faker;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.chrome.ChromeDriver;
 
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static br.ifsp.demo.ui.ConfiguracaoUi.FAKER;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @Tag("UiTest")
-public class AgendamentoUiTest {
-    private static final String BASE_URL = "http://localhost:5173";
-
-    private WebDriver driver;
-    private Faker faker;
-
-    @BeforeEach
-    public void setUp() {
-        driver = new ChromeDriver();
-        driver.manage().window().maximize();
-
-        faker = Faker.instance();
-
-        navegarParaMarcarHorario();
-    }
-
-    @AfterEach
-    public void tearDown() {
-        if (driver != null) driver.quit();
-    }
-
-
-    private void navegarParaMarcarHorario() {
-        driver.get(BASE_URL + "/entrar");
+public class AgendamentoUiTest extends UiTestBase {
 
         LoginPage loginPage = new LoginPage(driver);
 
@@ -50,8 +27,8 @@ public class AgendamentoUiTest {
     @ValueSource(ints = {10, 11})
     @DisplayName("Deve criar agendamento com dados do Faker e navegar para a tela de detalhes")
     public void deveCriarAgendamentoComDadosDoFakerENavegarParaATelaDeDetalhes(int qtdDigitos) {
-        String nome = faker.name().firstName() + " " + faker.name().lastName();
-        String telefone = faker.number().digits(qtdDigitos);
+        String nome = FAKER.name().firstName() + " " + FAKER.name().lastName();
+        String telefone = FAKER.number().digits(qtdDigitos);
 
         NovoHorarioPage novoPage = new NovoHorarioPage(driver);
 
@@ -71,8 +48,8 @@ public class AgendamentoUiTest {
     @ValueSource(ints = {8, 9, 12, 13})
     @DisplayName("Deve exibir erro de validação ao informar telefone com uma quantidade de digitos incorreta")
     public void deveExibirErroDeValidacaoAoInformarTelefoneComUmaQuantidadeDeDigitosIncorreta(int qtdDigitos) {
-        String nome = faker.name().firstName() + " " + faker.name().lastName();
-        String telefone = faker.number().digits(qtdDigitos);
+        String nome = FAKER.name().firstName() + " " + FAKER.name().lastName();
+        String telefone = FAKER.number().digits(qtdDigitos);
 
         NovoHorarioPage novoPage = new NovoHorarioPage(driver);
 
@@ -83,7 +60,7 @@ public class AgendamentoUiTest {
                 .selecionarHorarioDisponivel()
                 .preencherNome(nome)
                 .preencherTelefone(telefone)
-                .submeterAgendamentoComSucesso();
+                .submeterAgendamentoComErro();
 
         assertThat(novoPage.obterMensagemErro())
                 .isEqualTo("Informe o telefone com DDD, com 10 ou 11 dígitos.");
@@ -101,7 +78,7 @@ public class AgendamentoUiTest {
                 .selecionarHorarioDisponivel()
                 .selecionarServico("Sobrancelha");
 
-        assertThat(novoPage.obterResumo())
+        assertThat(novoPage.aguardarResumo("Nenhum horário escolhido."))
                 .isEqualTo("Nenhum horário escolhido.");
     }
 
@@ -117,7 +94,7 @@ public class AgendamentoUiTest {
                 .selecionarHorarioDisponivel()
                 .selecionarBarbeiro("Tavares");
 
-        assertThat(novoPage.obterResumo())
+        assertThat(novoPage.aguardarResumo("Nenhum horário escolhido."))
                 .isEqualTo("Nenhum horário escolhido.");
     }
 }
