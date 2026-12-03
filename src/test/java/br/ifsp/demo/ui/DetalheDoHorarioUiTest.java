@@ -1,101 +1,81 @@
 package br.ifsp.demo.ui;
 
-import br.ifsp.demo.ui.pages.*;
-import com.github.javafaker.Faker;
-import org.junit.jupiter.api.*;
+import br.ifsp.demo.ui.pages.DetalheDoHorarioPage;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.chrome.ChromeDriver;
 
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import java.time.LocalDate;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 @Tag("UiTest")
-public class DetalheDoHorarioUiTest {
-    private static final String BASE_URL = "http://localhost:5173";
+public class DetalheDoHorarioUiTest extends UiTestBase {
 
-    private WebDriver driver;
-    private Faker faker;
+    private String token;
 
-    @BeforeEach
-    public void setUp() {
-        driver = new ChromeDriver();
-        driver.manage().window().maximize();
-
-        faker = Faker.instance();
-
-        navegarParaDetalhes();
+    @Override
+    protected void setInitialPage() {
+        final UsuarioUiHelper.Credenciais credenciais = UsuarioUiHelper.criarContaPelaApi();
+        token = ApiUiHelper.autenticar(credenciais);
+        UsuarioUiHelper.entrarPelaUi(driver, credenciais);
     }
 
-    @AfterEach
-    public void tearDown() {
-        if (driver != null) driver.quit();
+    private DetalheDoHorarioPage abrirDetalhe(String agendamentoId) {
+        return new DetalheDoHorarioPage(driver).abrirPag(agendamentoId);
     }
 
-    private void navegarParaDetalhes() {
-        driver.get(BASE_URL + "/entrar");
-
-        LoginPage loginPage = new LoginPage(driver);
-
-        loginPage
-                .preencherEmail("usuario.teste@gmail.com")
-                .preencherSenha("cdd123fjk")
-                .entrar();
-
-        String nome = faker.name().fullName();
-        String telefone = faker.number().digits(11);
-
-        NovoHorarioPage novoPage = new NovoHorarioPage(driver);
-
-        novoPage
-                .selecionarServico("Barba")
-                .selecionarBarbeiro("Neide")
-                .selecionarDiaDisponivel()
-                .selecionarHorarioDisponivel()
-                .preencherNome(nome)
-                .preencherTelefone(telefone)
-                .submeterAgendamentoComSucesso();
+    private String agendamentoFuturo() {
+        return ApiUiHelper.agendarCorte(token, 2).jsonPath().getString("id");
     }
 
     @Test
     @DisplayName("Deve confirmar presença no agendamento")
     public void deveConfirmarPresencaNoAgendamento() {
-        DetalheDoHorarioPage detalhePage = new DetalheDoHorarioPage(driver);
+        final String id = ApiUiHelper.agendarCorteDentroDaJanelaDeConfirmacao(token).jsonPath().getString("id");
+        DetalheDoHorarioPage detalhePage = abrirDetalhe(id);
 
         detalhePage.confirmarPresenca();
 
         assertThat(detalhePage.obterMensagemAviso())
+                .isEqualTo("Presença confirmada.");
+        assertThat(detalhePage.obterStatus())
                 .isEqualTo("Presença confirmada.");
     }
 
     @Test
     @DisplayName("Deve cancelar agendamento com sucesso")
     public void deveCancelarAgendamentoComSucesso() {
-        DetalheDoHorarioPage detalhePage = new DetalheDoHorarioPage(driver);
+        DetalheDoHorarioPage detalhePage = abrirDetalhe(agendamentoFuturo());
 
         detalhePage.cancelarHorario();
 
         assertThat(detalhePage.obterMensagemAviso())
                 .isEqualTo("Horário cancelado.");
+        assertThat(detalhePage.obterStatus())
+                .isEqualTo("Cancelado.");
     }
 
     @Test
     @DisplayName("Deve manter agendamento ao desistir do cancelamento")
     public void deveManterAgendamentoAoDesistirDoCancelamento() {
-        DetalheDoHorarioPage detalhePage = new DetalheDoHorarioPage(driver);
+        DetalheDoHorarioPage detalhePage = abrirDetalhe(agendamentoFuturo());
 
         detalhePage.manterHorario();
 
-        assertThat(detalhePage.obterStatus())
-                .isNotEqualTo("Horário cancelado.");
+        assertThat(detalhePage.cancelamentoFechado()).isTrue();
+        assertThat(detalhePage.obterStatus()).isEqualTo("Falta confirmar presença.");
+        assertThat(detalhePage.temMensagemAviso()).isFalse();
     }
 
     @Test
     @DisplayName("Deve reagendar horário com sucesso")
     public void deveReagendarHorarioComSucesso() {
-        DetalheDoHorarioPage detalhePage = new DetalheDoHorarioPage(driver);
+        DetalheDoHorarioPage detalhePage = abrirDetalhe(agendamentoFuturo());
 
-        detalhePage.reagendarHorario();
+        detalhePage.reagendarHorarioPara(LocalDate.now().plusDays(3));
 
         assertThat(detalhePage.obterMensagemAviso())
                 .isEqualTo("Horário alterado.");
@@ -105,7 +85,7 @@ public class DetalheDoHorarioUiTest {
     @ValueSource(ints = {1, 2, 3, 4, 5})
     @DisplayName("Deve registrar avaliação do atendimento")
     public void deveRegistrarAvaliacaoDoAtendimento(int nota) {
-        DetalheDoHorarioPage detalhePage = new DetalheDoHorarioPage(driver);
+        DetalheDoHorarioPage detalhePage = abrirDetalhe(ApiUiHelper.criarAtendimentoRealizado(token));
 
         detalhePage.avaliar(nota);
 
